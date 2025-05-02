@@ -16,15 +16,6 @@ export function ScrollingCityscape({ timeOfDay }: ScrollingCityscapeProps) {
     const ctx = canvas.getContext("2d")
     if (!ctx) return
 
-    // Set canvas to full screen
-    const resizeCanvas = () => {
-      canvas.width = window.innerWidth
-      canvas.height = window.innerHeight
-    }
-
-    resizeCanvas()
-    window.addEventListener("resize", resizeCanvas)
-
     // Colors based on time of day
     const colors = {
       sky: timeOfDay === "day" ? "#6b9ac4" : "#1a2b3c",
@@ -42,17 +33,17 @@ export function ScrollingCityscape({ timeOfDay }: ScrollingCityscapeProps) {
       trees: timeOfDay === "day" ? "#4caf50" : "#2e7d32",
     }
 
-    // Camera properties
-    const camera = {
-      x: 0, // Camera position (offset)
-      width: canvas.width,
-      height: canvas.height,
-      speed: 0.7, // Same as human walking speed
-    }
-
     // World properties
     const world = {
       width: canvas.width * 3, // Make the world wider than the screen
+    }
+
+    // Camera properties
+    const camera = {
+      x: 0,
+      width: canvas.width,
+      height: canvas.height,
+      speed: 0.6, // Match the human's speed
     }
 
     // Cloud properties
@@ -63,8 +54,24 @@ export function ScrollingCityscape({ timeOfDay }: ScrollingCityscapeProps) {
       speed: number
     }[] = []
 
+    // Building properties
+    const buildings: {
+      x: number
+      width: number
+      height: number
+      colorIndex: number
+    }[] = []
+
+    // Tree properties
+    const trees: {
+      x: number
+      size: number
+    }[] = []
+
+    // Define all creation functions before they're called
     // Create clouds
     const createClouds = () => {
+      clouds.length = 0 // Clear existing clouds
       const cloudCount = Math.floor(world.width / 300) + 2
 
       for (let i = 0; i < cloudCount; i++) {
@@ -77,18 +84,9 @@ export function ScrollingCityscape({ timeOfDay }: ScrollingCityscapeProps) {
       }
     }
 
-    createClouds()
-
-    // Building properties
-    const buildings: {
-      x: number
-      width: number
-      height: number
-      colorIndex: number
-    }[] = []
-
     // Create buildings
     const createBuildings = () => {
+      buildings.length = 0 // Clear existing buildings
       const buildingCount = Math.floor(world.width / 40) + 5
       const maxHeight = canvas.height * 0.5
       const minHeight = canvas.height * 0.2
@@ -106,16 +104,9 @@ export function ScrollingCityscape({ timeOfDay }: ScrollingCityscapeProps) {
       }
     }
 
-    createBuildings()
-
-    // Tree properties
-    const trees: {
-      x: number
-      size: number
-    }[] = []
-
     // Create trees
     const createTrees = () => {
+      trees.length = 0 // Clear existing trees
       const treeCount = Math.floor(world.width / 250) + 2
       const groundY = canvas.height * 0.7
 
@@ -127,7 +118,23 @@ export function ScrollingCityscape({ timeOfDay }: ScrollingCityscapeProps) {
       }
     }
 
-    createTrees()
+    // Now define resizeCanvas after all the functions it calls are defined
+    const resizeCanvas = () => {
+      canvas.width = window.innerWidth
+      canvas.height = window.innerHeight
+
+      // Adjust world size based on screen width
+      world.width = Math.max(canvas.width * 3, 3000) // Ensure minimum world size
+
+      // Recreate elements when canvas size changes
+      createBuildings()
+      createClouds()
+      createTrees()
+    }
+
+    // Initial setup
+    resizeCanvas()
+    window.addEventListener("resize", resizeCanvas)
 
     // Animation loop
     const animate = () => {

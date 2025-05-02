@@ -21,26 +21,32 @@ export function RainEffect() {
     resizeCanvas()
     window.addEventListener("resize", resizeCanvas)
 
-    // Rain drop properties
+    // Rain properties
     const raindrops: {
       x: number
       y: number
       length: number
       opacity: number
       speed: number
+      wind: number
+      width: number
     }[] = []
 
     // Create raindrops
     const createRaindrops = () => {
-      const density = Math.floor(canvas.width / 15) // Adjust for more/less raindrops
+      raindrops.length = 0 // Clear existing raindrops
+
+      const density = Math.floor(canvas.width / 5) // More raindrops for a denser effect
 
       for (let i = 0; i < density; i++) {
         raindrops.push({
           x: Math.random() * canvas.width,
           y: Math.random() * canvas.height,
-          length: Math.random() * 20 + 10,
-          opacity: Math.random() * 0.3 + 0.1,
-          speed: Math.random() * 15 + 5,
+          length: Math.random() * 20 + 10, // Longer rain streaks
+          opacity: Math.random() * 0.2 + 0.1, // Subtle opacity
+          speed: Math.random() * 15 + 10, // Faster rain
+          wind: Math.random() * 2 - 1, // Slight wind effect
+          width: Math.random() * 1.5 + 0.5, // Varied width
         })
       }
     }
@@ -55,20 +61,27 @@ export function RainEffect() {
       for (let i = 0; i < raindrops.length; i++) {
         const drop = raindrops[i]
 
+        // Draw raindrop as a line
         ctx.beginPath()
         ctx.moveTo(drop.x, drop.y)
-        ctx.lineTo(drop.x, drop.y + drop.length)
-        ctx.strokeStyle = `rgba(200, 220, 255, ${drop.opacity})`
-        ctx.lineWidth = 1
+        ctx.lineTo(drop.x + drop.wind, drop.y + drop.length)
+        ctx.strokeStyle = `rgba(180, 200, 240, ${drop.opacity})`
+        ctx.lineWidth = drop.width
+        ctx.lineCap = "round"
         ctx.stroke()
 
         // Move the raindrop
         drop.y += drop.speed
+        drop.x += drop.wind * 0.5
 
         // Reset if off screen
         if (drop.y > canvas.height) {
           drop.y = -drop.length
           drop.x = Math.random() * canvas.width
+          // Occasionally change the wind direction
+          if (Math.random() > 0.9) {
+            drop.wind = Math.random() * 2 - 1
+          }
         }
       }
 

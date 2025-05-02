@@ -27,12 +27,11 @@ export function WalkingHuman({ timeOfDay }: WalkingHumanProps) {
 
     // Simple human figure properties
     const human = {
-      // Position in world coordinates (not screen coordinates)
       worldX: 0,
-      y: canvas.height * 0.7 - 5, // Position on the ground/road
+      y: canvas.height * 0.7 - 5,
       height: 40,
       width: 10,
-      speed: 0.7, // Walking speed
+      speed: 0.6, // Slightly slower for smoother movement
       walkCycle: 0,
       color: timeOfDay === "day" ? "rgba(40, 40, 40, 0.9)" : "rgba(220, 220, 220, 0.9)",
     }
@@ -55,7 +54,7 @@ export function WalkingHuman({ timeOfDay }: WalkingHumanProps) {
 
       // Update human position
       human.worldX += human.speed
-      human.walkCycle += 0.04
+      human.walkCycle += 0.03 // Slower cycle for smoother animation
 
       // Loop the human when it reaches the end of the world
       if (human.worldX > world.width) {
@@ -92,6 +91,7 @@ export function WalkingHuman({ timeOfDay }: WalkingHumanProps) {
       ctx.fillStyle = color
       ctx.lineWidth = 2
       ctx.lineCap = "round"
+      ctx.lineJoin = "round"
 
       // Head (simple circle)
       const headRadius = width * 0.8
@@ -99,44 +99,58 @@ export function WalkingHuman({ timeOfDay }: WalkingHumanProps) {
       ctx.arc(x, y - height + headRadius, headRadius, 0, Math.PI * 2)
       ctx.fill()
 
-      // Body (simple line)
+      // Body (simple line with slight lean)
+      const leanFactor = Math.sin(walkCycle * 0.5) * 1.5
       ctx.beginPath()
       ctx.moveTo(x, y - height + headRadius * 2)
-      ctx.lineTo(x, y - height / 2.5)
+      ctx.lineTo(x + leanFactor, y - height / 2.5)
       ctx.stroke()
 
-      // Arms with natural swing
+      // Arms with improved swing
       const armLength = height / 3
       const shoulderHeight = y - height + headRadius * 2 + 3
-      const armSwing = Math.sin(walkCycle) * 0.4
+      const armSwing = Math.sin(walkCycle) * 0.5
 
-      // Left arm
+      // Left arm with slight bend
       ctx.beginPath()
       ctx.moveTo(x, shoulderHeight)
-      ctx.lineTo(x - width - armSwing * 10, shoulderHeight + armLength)
+      const leftElbowX = x - width * 0.7 - armSwing * 8
+      const leftElbowY = shoulderHeight + armLength * 0.5
+      ctx.lineTo(leftElbowX, leftElbowY)
+      ctx.lineTo(leftElbowX - width * 0.5 - armSwing * 8, leftElbowY + armLength * 0.5)
       ctx.stroke()
 
-      // Right arm
+      // Right arm with slight bend
       ctx.beginPath()
       ctx.moveTo(x, shoulderHeight)
-      ctx.lineTo(x + width + armSwing * 10, shoulderHeight + armLength)
+      const rightElbowX = x + width * 0.7 + armSwing * 8
+      const rightElbowY = shoulderHeight + armLength * 0.5
+      ctx.lineTo(rightElbowX, rightElbowY)
+      ctx.lineTo(rightElbowX + width * 0.5 + armSwing * 8, rightElbowY + armLength * 0.5)
       ctx.stroke()
 
-      // Legs with natural walking motion
+      // Legs with improved walking motion
       const hipHeight = y - height / 2.5
       const legLength = height / 2.5
       const legSwing = Math.sin(walkCycle)
+      const legLift = Math.abs(Math.sin(walkCycle)) * 3
 
-      // Left leg
+      // Left leg with knee bend
       ctx.beginPath()
       ctx.moveTo(x, hipHeight)
-      ctx.lineTo(x - width / 2 - legSwing * 8, y)
+      const leftKneeX = x - width * 0.3 - legSwing * 5
+      const leftKneeY = hipHeight + legLength * 0.5 - (legSwing > 0 ? legLift : 0)
+      ctx.lineTo(leftKneeX, leftKneeY)
+      ctx.lineTo(x - width * 0.2 - legSwing * 10, y)
       ctx.stroke()
 
-      // Right leg
+      // Right leg with knee bend
       ctx.beginPath()
       ctx.moveTo(x, hipHeight)
-      ctx.lineTo(x + width / 2 + legSwing * 8, y)
+      const rightKneeX = x + width * 0.3 + legSwing * 5
+      const rightKneeY = hipHeight + legLength * 0.5 - (legSwing < 0 ? legLift : 0)
+      ctx.lineTo(rightKneeX, rightKneeY)
+      ctx.lineTo(x + width * 0.2 + legSwing * 10, y)
       ctx.stroke()
     }
 
