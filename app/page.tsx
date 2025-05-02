@@ -6,6 +6,7 @@ import { StaticCityscape } from "@/components/static-cityscape"
 import { MovingClouds } from "@/components/moving-clouds"
 import { Music, Pause, Maximize, Minimize } from "lucide-react"
 import { ResponsiveContainer } from "@/components/responsive-container"
+import { IntroScreen } from "@/components/intro-screen"
 
 type TimeOfDay = "night"
 
@@ -24,9 +25,22 @@ export default function Home() {
   const playerRef = useRef<any>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [transitionProgress] = useState(0)
+  const [showIntro, setShowIntro] = useState(true)
+  const [appOpacity, setAppOpacity] = useState(0)
+
+  // Handle intro completion
+  const handleIntroComplete = () => {
+    setShowIntro(false)
+    // Fade in the main app
+    setTimeout(() => {
+      setAppOpacity(1)
+    }, 100)
+  }
 
   // Initialize YouTube player
   useEffect(() => {
+    if (showIntro) return // Don't initialize player during intro
+
     // Load YouTube API
     if (!document.getElementById("youtube-api")) {
       const tag = document.createElement("script")
@@ -83,7 +97,7 @@ export default function Home() {
         playerRef.current.destroy()
       }
     }
-  }, [])
+  }, [showIntro])
 
   // Toggle play/pause
   const togglePlay = () => {
@@ -124,41 +138,47 @@ export default function Home() {
   }, [])
 
   return (
-    <ResponsiveContainer>
-      <main className="w-full h-full flex flex-col relative overflow-hidden">
-        {/* Fullscreen button */}
-        <button
-          className="absolute top-4 right-4 z-20 w-10 h-10 md:w-12 md:h-12 rounded-full bg-black/20 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 transition-colors"
-          onClick={toggleFullscreen}
-          title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-        >
-          {isFullscreen ? (
-            <Minimize className="w-4 h-4 md:w-5 md:h-5" />
-          ) : (
-            <Maximize className="w-4 h-4 md:w-5 md:h-5" />
-          )}
-        </button>
+    <>
+      {showIntro && <IntroScreen onComplete={handleIntroComplete} />}
 
-        {/* Static cityscape background */}
-        <StaticCityscape timeOfDay={timeOfDay} weather="rain" transitionProgress={transitionProgress} />
+      <div className="transition-opacity duration-1500" style={{ opacity: appOpacity }}>
+        <ResponsiveContainer>
+          <main className="w-full h-full flex flex-col relative overflow-hidden">
+            {/* Fullscreen button */}
+            <button
+              className="absolute top-4 right-4 z-20 w-10 h-10 md:w-12 md:h-12 rounded-full bg-black/20 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 transition-colors"
+              onClick={toggleFullscreen}
+              title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+            >
+              {isFullscreen ? (
+                <Minimize className="w-4 h-4 md:w-5 md:h-5" />
+              ) : (
+                <Maximize className="w-4 h-4 md:w-5 md:h-5" />
+              )}
+            </button>
 
-        {/* Moving clouds */}
-        <MovingClouds timeOfDay={timeOfDay} speed={1.5} transitionProgress={transitionProgress} />
+            {/* Static cityscape background */}
+            <StaticCityscape timeOfDay={timeOfDay} weather="rain" transitionProgress={transitionProgress} />
 
-        {/* Rain effect */}
-        <RainEffect />
+            {/* Moving clouds */}
+            <MovingClouds timeOfDay={timeOfDay} speed={1.5} transitionProgress={transitionProgress} />
 
-        {/* Bottom controls - only music button */}
-        <div className="absolute bottom-0 right-0 z-10 p-4 md:p-6 flex justify-end items-end">
-          {/* Music button */}
-          <button
-            className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-black/20 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 transition-colors"
-            onClick={togglePlay}
-          >
-            {isPlaying ? <Pause className="w-4 h-4 md:w-5 md:h-5" /> : <Music className="w-4 h-4 md:w-5 md:h-5" />}
-          </button>
-        </div>
-      </main>
-    </ResponsiveContainer>
+            {/* Rain effect */}
+            <RainEffect />
+
+            {/* Bottom controls - only music button */}
+            <div className="absolute bottom-0 right-0 z-10 p-4 md:p-6 flex justify-end items-end">
+              {/* Music button */}
+              <button
+                className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-black/20 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 transition-colors"
+                onClick={togglePlay}
+              >
+                {isPlaying ? <Pause className="w-4 h-4 md:w-5 md:h-5" /> : <Music className="w-4 h-4 md:w-5 md:h-5" />}
+              </button>
+            </div>
+          </main>
+        </ResponsiveContainer>
+      </div>
+    </>
   )
 }

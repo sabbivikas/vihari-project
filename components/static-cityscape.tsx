@@ -173,6 +173,21 @@ export function StaticCityscape({ timeOfDay, weather, transitionProgress = 0 }: 
       return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`
     }
 
+    // Helper function to parse rgba color and adjust opacity
+    const adjustOpacity = (rgba: string, newOpacity: number): string => {
+      // Parse the rgba values - matches both rgba() and rgb() formats
+      const rgbaRegex = /rgba?$$(\d+),\s*(\d+),\s*(\d+)(?:,\s*([.\d]+))?$$/
+      const match = rgba.match(rgbaRegex)
+
+      if (!match) return rgba
+
+      const r = Number.parseInt(match[1], 10)
+      const g = Number.parseInt(match[2], 10)
+      const b = Number.parseInt(match[3], 10)
+
+      return `rgba(${r}, ${g}, ${b}, ${newOpacity})`
+    }
+
     // Draw buildings with windows in a painterly style with organic variations
     const drawBuildings = (ctx: CanvasRenderingContext2D, buildingColors: string[], windowColors: string[]) => {
       // Define varied apartment buildings with organic shapes
@@ -326,17 +341,10 @@ export function StaticCityscape({ timeOfDay, weather, transitionProgress = 0 }: 
                   canvas.height * 0.7 - building.height + row * windowSpacing + windowSize / 2 + offsetY,
                   windowSize * 2,
                 )
-                // Create a proper glow color based on the window color
-                const windowColor = windowColors[windowColorIndex]
-                const glowStart = windowColor.startsWith("rgba")
-                  ? windowColor.replace(/[\d.]+\)$/, "0.3)")
-                  : "rgba(229, 184, 122, 0.3)"
-                const glowEnd = windowColor.startsWith("rgba")
-                  ? windowColor.replace(/[\d.]+\)$/, "0)")
-                  : "rgba(229, 184, 122, 0)"
 
-                glow.addColorStop(0, glowStart)
-                glow.addColorStop(1, glowEnd)
+                // Apply the glow with properly adjusted opacity
+                glow.addColorStop(0, adjustOpacity(windowColors[windowColorIndex], 0.3))
+                glow.addColorStop(1, adjustOpacity(windowColors[windowColorIndex], 0))
 
                 ctx.fillStyle = glow
                 ctx.beginPath()
@@ -388,17 +396,10 @@ export function StaticCityscape({ timeOfDay, weather, transitionProgress = 0 }: 
                     canvas.height * 0.7 - building.height + row * windowSpacing + windowSize / 2 + offsetY,
                     windowSize * 2,
                   )
-                  // Create a proper glow color based on the window color
-                  const windowColor = windowColors[windowColorIndex]
-                  const glowStart = windowColor.startsWith("rgba")
-                    ? windowColor.replace(/[\d.]+\)$/, "0.3)")
-                    : "rgba(229, 184, 122, 0.3)"
-                  const glowEnd = windowColor.startsWith("rgba")
-                    ? windowColor.replace(/[\d.]+\)$/, "0)")
-                    : "rgba(229, 184, 122, 0)"
 
-                  glow.addColorStop(0, glowStart)
-                  glow.addColorStop(1, glowEnd)
+                  // Apply the glow with properly adjusted opacity
+                  glow.addColorStop(0, adjustOpacity(windowColors[windowColorIndex], 0.3))
+                  glow.addColorStop(1, adjustOpacity(windowColors[windowColorIndex], 0))
 
                   ctx.fillStyle = glow
                   ctx.beginPath()
@@ -449,17 +450,10 @@ export function StaticCityscape({ timeOfDay, weather, transitionProgress = 0 }: 
                   floorY + windowSize * 0.75,
                   windowSize * 2,
                 )
-                // Create a proper glow color based on the window color
-                const windowColor = windowColors[windowColorIndex]
-                const glowStart = windowColor.startsWith("rgba")
-                  ? windowColor.replace(/[\d.]+\)$/, "0.3)")
-                  : "rgba(229, 184, 122, 0.3)"
-                const glowEnd = windowColor.startsWith("rgba")
-                  ? windowColor.replace(/[\d.]+\)$/, "0)")
-                  : "rgba(229, 184, 122, 0)"
 
-                glow.addColorStop(0, glowStart)
-                glow.addColorStop(1, glowEnd)
+                // Apply the glow with properly adjusted opacity
+                glow.addColorStop(0, adjustOpacity(windowColors[windowColorIndex], 0.3))
+                glow.addColorStop(1, adjustOpacity(windowColors[windowColorIndex], 0))
 
                 ctx.fillStyle = glow
                 ctx.beginPath()
