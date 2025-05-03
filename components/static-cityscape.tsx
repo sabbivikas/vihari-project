@@ -756,7 +756,7 @@ export function StaticCityscape({ timeOfDay, weather, transitionProgress = 0 }: 
       ctx.stroke()
 
       // Draw sitting human figure (silhouette)
-      const humanX = shelterX + 30 // Sitting position
+      const humanX = x // Center the human in the bus stop
       const humanY = shelterY + shelterHeight - 25 // Sitting on bench
 
       // Draw figure as a simple silhouette with slight variations for more natural pose

@@ -4,9 +4,11 @@ import { useState, useEffect, useRef } from "react"
 import { RainEffect } from "@/components/rain-effect"
 import { StaticCityscape } from "@/components/static-cityscape"
 import { MovingClouds } from "@/components/moving-clouds"
+import { PassingCars } from "@/components/passing-cars"
 import { Music, Pause, Maximize, Minimize } from "lucide-react"
 import { ResponsiveContainer } from "@/components/responsive-container"
 import { IntroScreen } from "@/components/intro-screen"
+import { DialogueBubbles } from "@/components/dialogue-bubbles"
 
 type TimeOfDay = "night"
 
@@ -163,8 +165,14 @@ export default function Home() {
             {/* Moving clouds */}
             <MovingClouds timeOfDay={timeOfDay} speed={1.5} transitionProgress={transitionProgress} />
 
+            {/* Passing cars */}
+            <PassingCars timeOfDay={timeOfDay} />
+
             {/* Rain effect */}
             <RainEffect />
+
+            {/* Interactive dialogue bubbles */}
+            <DialogueBubbles timeOfDay={timeOfDay} />
 
             {/* Bottom controls - only music button */}
             <div className="absolute bottom-0 right-0 z-10 p-4 md:p-6 flex justify-end items-end">

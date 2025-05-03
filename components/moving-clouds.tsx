@@ -21,7 +21,7 @@ export function MovingClouds({ timeOfDay, speed = 1, transitionProgress = 0 }: M
     // Set canvas to full screen
     const resizeCanvas = () => {
       canvas.width = window.innerWidth
-      canvas.height = window.innerHeight * 0.7 // Only cover the sky portion
+      canvas.height = window.innerHeight
     }
 
     resizeCanvas()
@@ -37,7 +37,7 @@ export function MovingClouds({ timeOfDay, speed = 1, transitionProgress = 0 }: M
       segments: { x: number; y: number; radius: number }[]
     }[] = []
 
-    // Create realistic clouds
+    // Create realistic clouds - positioned at the top of the sky
     const createClouds = () => {
       clouds.length = 0 // Clear existing clouds
 
@@ -48,9 +48,12 @@ export function MovingClouds({ timeOfDay, speed = 1, transitionProgress = 0 }: M
         // Base cloud position and dimensions
         const cloudWidth = 100 + Math.random() * 200
         const cloudHeight = 40 + Math.random() * 60
+
+        // Position clouds in the upper part of the sky (top 25% of the screen)
+        // This ensures they're properly in the sky area
         const cloud = {
           x: Math.random() * canvas.width,
-          y: 20 + Math.random() * (canvas.height * 0.4),
+          y: 20 + Math.random() * (canvas.height * 0.15), // Keep clouds in top 15% of screen
           width: cloudWidth,
           height: cloudHeight,
           speed: (0.2 + Math.random() * 0.3) * speed * 0.5,
@@ -111,7 +114,7 @@ export function MovingClouds({ timeOfDay, speed = 1, transitionProgress = 0 }: M
         // Reset if off screen
         if (cloud.x - cloud.width > canvas.width) {
           cloud.x = -cloud.width
-          cloud.y = 20 + Math.random() * (canvas.height * 0.4)
+          cloud.y = 20 + Math.random() * (canvas.height * 0.15) // Keep consistent with initial positioning
         }
       }
 
