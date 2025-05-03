@@ -3,6 +3,7 @@
 import type React from "react"
 
 import { useState, useEffect, useRef } from "react"
+import { useMediaQuery } from "@/hooks/use-media-query"
 
 interface DialogueBubblesProps {
   timeOfDay: "day" | "night"
@@ -19,8 +20,11 @@ export function DialogueBubbles({ timeOfDay }: DialogueBubblesProps) {
   const leftTypingRef = useRef<NodeJS.Timeout | null>(null)
   const rightTypingRef = useRef<NodeJS.Timeout | null>(null)
 
-  const leftFullText = "I left without saying goodbye."
-  const rightFullText = "I still come here, hoping to see you."
+  // Check if on mobile
+  const isMobile = useMediaQuery("(max-width: 640px)")
+
+  const leftFullText = "I left without saying goodbye, chasing a life I've only seen in dreams."
+  const rightFullText = "I'm walking a path lit by wonder, chasing stories the world hasn't told me yet."
 
   // Store window dimensions to calculate character positions
   const [dimensions, setDimensions] = useState({
@@ -74,8 +78,8 @@ export function DialogueBubbles({ timeOfDay }: DialogueBubblesProps) {
     const x = e.clientX - rect.left
     const y = e.clientY - rect.top
 
-    // Define hit areas for the characters
-    const hitRadius = 40
+    // Define hit areas for the characters - larger on mobile for easier touch
+    const hitRadius = isMobile ? 60 : 40
 
     // Check if hovering over left character
     const isOverLeftCharacter = Math.abs(x - leftCharacterX) < hitRadius && Math.abs(y - characterY) < hitRadius
@@ -126,6 +130,64 @@ export function DialogueBubbles({ timeOfDay }: DialogueBubblesProps) {
     }
   }
 
+  // Handle touch events for mobile
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (!canvasRef.current) return
+
+    const rect = canvasRef.current.getBoundingClientRect()
+    const touch = e.touches[0]
+
+    const x = touch.clientX - rect.left
+    const y = touch.clientY - rect.top
+
+    // Larger hit area for touch
+    const hitRadius = 60
+
+    // Check if touching left character
+    const isOverLeftCharacter = Math.abs(x - leftCharacterX) < hitRadius && Math.abs(y - characterY) < hitRadius
+
+    // Check if touching right character
+    const isOverRightCharacter = Math.abs(x - rightCharacterX) < hitRadius && Math.abs(y - characterY) < hitRadius
+
+    if (isOverLeftCharacter && !leftDialogueVisible) {
+      setLeftDialogueVisible(true)
+      setRightDialogueVisible(false)
+      setLeftDialogueText("")
+
+      // Clear existing timeouts
+      if (leftTimeoutRef.current) clearTimeout(leftTimeoutRef.current)
+      if (rightTimeoutRef.current) clearTimeout(rightTimeoutRef.current)
+      if (leftTypingRef.current) clearTimeout(leftTypingRef.current)
+      if (rightTypingRef.current) clearTimeout(rightTypingRef.current)
+
+      // Start typing animation
+      animateTyping(leftFullText, setLeftDialogueText, leftTypingRef)
+
+      // Auto-hide after 5 seconds
+      leftTimeoutRef.current = setTimeout(() => {
+        setLeftDialogueVisible(false)
+      }, 5000)
+    } else if (isOverRightCharacter && !rightDialogueVisible) {
+      setRightDialogueVisible(true)
+      setLeftDialogueVisible(false)
+      setRightDialogueText("")
+
+      // Clear existing timeouts
+      if (leftTimeoutRef.current) clearTimeout(leftTimeoutRef.current)
+      if (rightTimeoutRef.current) clearTimeout(rightTimeoutRef.current)
+      if (leftTypingRef.current) clearTimeout(leftTypingRef.current)
+      if (rightTypingRef.current) clearTimeout(rightTypingRef.current)
+
+      // Start typing animation
+      animateTyping(rightFullText, setRightDialogueText, rightTypingRef)
+
+      // Auto-hide after 5 seconds
+      rightTimeoutRef.current = setTimeout(() => {
+        setRightDialogueVisible(false)
+      }, 5000)
+    }
+  }
+
   // Clean up timeouts on unmount
   useEffect(() => {
     return () => {
@@ -137,7 +199,12 @@ export function DialogueBubbles({ timeOfDay }: DialogueBubblesProps) {
   }, [])
 
   return (
-    <div ref={canvasRef} className="absolute inset-0 z-10" onMouseMove={handleMouseMove}>
+    <div
+      ref={canvasRef}
+      className="absolute inset-0 z-10"
+      onMouseMove={handleMouseMove}
+      onTouchStart={handleTouchStart}
+    >
       {/* Left character dialogue */}
       {leftDialogueVisible && (
         <div
@@ -146,10 +213,11 @@ export function DialogueBubbles({ timeOfDay }: DialogueBubblesProps) {
             left: leftCharacterX,
             top: characterY - 20,
             opacity: leftDialogueVisible ? 1 : 0,
+            maxWidth: isMobile ? "180px" : "240px",
           }}
         >
-          <div className="max-w-xs bg-white/90 backdrop-blur-sm text-gray-800 p-4 rounded-lg border border-gray-200 shadow-lg">
-            <p className="font-cormorant text-lg italic tracking-wide">"{leftDialogueText}"</p>
+          <div className="bg-white/90 backdrop-blur-sm text-gray-800 p-3 sm:p-4 rounded-lg border border-gray-200 shadow-lg">
+            <p className="font-cormorant text-base sm:text-lg italic tracking-wide">"{leftDialogueText}"</p>
           </div>
           <div className="w-4 h-4 bg-white/90 rotate-45 transform translate-x-1/2 -translate-y-1/2 absolute left-1/2 -bottom-1 border-r border-b border-gray-200"></div>
         </div>
@@ -163,10 +231,11 @@ export function DialogueBubbles({ timeOfDay }: DialogueBubblesProps) {
             left: rightCharacterX,
             top: characterY - 20,
             opacity: rightDialogueVisible ? 1 : 0,
+            maxWidth: isMobile ? "180px" : "240px",
           }}
         >
-          <div className="max-w-xs bg-white/90 backdrop-blur-sm text-gray-800 p-4 rounded-lg border border-gray-200 shadow-lg">
-            <p className="font-cormorant text-lg italic tracking-wide">"{rightDialogueText}"</p>
+          <div className="bg-white/90 backdrop-blur-sm text-gray-800 p-3 sm:p-4 rounded-lg border border-gray-200 shadow-lg">
+            <p className="font-cormorant text-base sm:text-lg italic tracking-wide">"{rightDialogueText}"</p>
           </div>
           <div className="w-4 h-4 bg-white/90 rotate-45 transform translate-x-1/2 -translate-y-1/2 absolute left-1/2 -bottom-1 border-r border-b border-gray-200"></div>
         </div>

@@ -3,6 +3,8 @@ import "./globals.css"
 import type { Metadata } from "next"
 import { Inter, Cormorant_Garamond } from "next/font/google"
 import { ThemeProvider } from "@/components/theme-provider"
+import { Toaster } from "@/components/ui/toaster"
+import { DbInitializer } from "@/components/db-initializer"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
 const cormorant = Cormorant_Garamond({
@@ -30,7 +32,9 @@ export default function RootLayout({
       </head>
       <body className={`${inter.variable} ${cormorant.variable} font-sans`}>
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
+          <DbInitializer />
           {children}
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>
