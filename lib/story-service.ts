@@ -25,6 +25,7 @@ let useLocalStorageOnly = getUseLocalStorageFlag()
 
 // Ensure we migrate stories on module load
 if (typeof window !== "undefined") {
+  // Run migration on module load
   migrateStoriesIfNeeded()
 }
 

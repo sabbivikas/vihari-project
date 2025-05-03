@@ -8,32 +8,67 @@ export interface LocalStory {
   created_at: string
 }
 
-// Define both old and new storage keys
-const OLD_STORIES_STORAGE_KEY = "chapter-1-stories"
-const STORIES_STORAGE_KEY = "bus-stop-stories"
+// Define all possible storage keys to check
+const STORAGE_KEYS = ["bus-stop-stories", "chapter-1-stories"]
 
-// Function to migrate stories from old key to new key
+// Function to migrate stories from all keys to the primary key
 export function migrateStoriesIfNeeded() {
   if (!isBrowser) return
 
   try {
-    // Check if we have stories under the old key
-    const oldStoriesJSON = localStorage.getItem(OLD_STORIES_STORAGE_KEY)
+    // Collect all stories from all keys
+    let allStories: LocalStory[] = []
+    let needsMigration = false
 
-    if (oldStoriesJSON) {
-      const oldStories = JSON.parse(oldStoriesJSON)
+    // Check each key for stories
+    for (const key of STORAGE_KEYS) {
+      if (key !== STORAGE_KEYS[0]) {
+        // Skip the primary key
+        const storiesJSON = localStorage.getItem(key)
+        if (storiesJSON) {
+          try {
+            const stories = JSON.parse(storiesJSON)
+            if (Array.isArray(stories) && stories.length > 0) {
+              allStories = [...allStories, ...stories]
+              needsMigration = true
+            }
+          } catch (e) {
+            console.error(`Error parsing stories from ${key}:`, e)
+          }
+        }
+      }
+    }
 
-      // Check if we already have stories under the new key
-      const newStoriesJSON = localStorage.getItem(STORIES_STORAGE_KEY)
-      const newStories = newStoriesJSON ? JSON.parse(newStoriesJSON) : []
+    // Get stories from the primary key
+    const primaryStoriesJSON = localStorage.getItem(STORAGE_KEYS[0])
+    let primaryStories: LocalStory[] = []
+    if (primaryStoriesJSON) {
+      try {
+        const parsed = JSON.parse(primaryStoriesJSON)
+        if (Array.isArray(parsed)) {
+          primaryStories = parsed
+        }
+      } catch (e) {
+        console.error(`Error parsing stories from ${STORAGE_KEYS[0]}:`, e)
+      }
+    }
 
-      // Combine stories, with old stories at the end (newer stories first)
-      const combinedStories = [...newStories, ...oldStories]
+    // If we found any stories in other keys, migrate them
+    if (needsMigration) {
+      // Combine with primary key stories
+      allStories = [...primaryStories, ...allStories]
 
-      // Save combined stories to new key
-      localStorage.setItem(STORIES_STORAGE_KEY, JSON.stringify(combinedStories))
+      // Sort by created_at date (newest first)
+      allStories.sort((a, b) => {
+        const dateA = new Date(a.created_at || 0).getTime()
+        const dateB = new Date(b.created_at || 0).getTime()
+        return dateB - dateA
+      })
 
-      // We can keep the old stories for backup, but we'll use the new key going forward
+      // Save to primary key
+      localStorage.setItem(STORAGE_KEYS[0], JSON.stringify(allStories))
+
+      console.log(`Migrated ${allStories.length} stories to ${STORAGE_KEYS[0]}`)
     }
   } catch (error) {
     console.error("Error migrating stories:", error)
@@ -55,15 +90,15 @@ export function saveStoryToLocalStorage(story: Omit<LocalStory, "id" | "created_
       created_at,
     }
 
-    // Get existing stories from the new key
-    const existingStoriesJSON = localStorage.getItem(STORIES_STORAGE_KEY)
+    // Get existing stories from the primary key
+    const existingStoriesJSON = localStorage.getItem(STORAGE_KEYS[0])
     const existingStories: LocalStory[] = existingStoriesJSON ? JSON.parse(existingStoriesJSON) : []
 
     // Add new story
     const updatedStories = [newStory, ...existingStories]
 
-    // Save back to localStorage with the new key
-    localStorage.setItem(STORIES_STORAGE_KEY, JSON.stringify(updatedStories))
+    // Save back to localStorage with the primary key
+    localStorage.setItem(STORAGE_KEYS[0], JSON.stringify(updatedStories))
 
     return newStory
   } catch (error) {
@@ -76,26 +111,35 @@ export function getStoriesFromLocalStorage(): LocalStory[] {
   if (!isBrowser) return []
 
   try {
-    // First, try to get stories from the new key
-    const storiesJSON = localStorage.getItem(STORIES_STORAGE_KEY)
+    // First, ensure stories are migrated
+    migrateStoriesIfNeeded()
 
+    // Get stories from the primary key
+    const storiesJSON = localStorage.getItem(STORAGE_KEYS[0])
     if (storiesJSON) {
-      return JSON.parse(storiesJSON)
+      const stories = JSON.parse(storiesJSON)
+      return Array.isArray(stories) ? stories : []
     }
 
-    // If no stories found with new key, check the old key
-    const oldStoriesJSON = localStorage.getItem(OLD_STORIES_STORAGE_KEY)
-
-    if (oldStoriesJSON) {
-      const oldStories = JSON.parse(oldStoriesJSON)
-
-      // Migrate the stories to the new key for future use
-      localStorage.setItem(STORIES_STORAGE_KEY, oldStoriesJSON)
-
-      return oldStories
+    // If no stories in primary key, check other keys as fallback
+    for (let i = 1; i < STORAGE_KEYS.length; i++) {
+      const key = STORAGE_KEYS[i]
+      const oldStoriesJSON = localStorage.getItem(key)
+      if (oldStoriesJSON) {
+        try {
+          const oldStories = JSON.parse(oldStoriesJSON)
+          if (Array.isArray(oldStories) && oldStories.length > 0) {
+            // Save to primary key for future use
+            localStorage.setItem(STORAGE_KEYS[0], oldStoriesJSON)
+            return oldStories
+          }
+        } catch (e) {
+          console.error(`Error parsing stories from ${key}:`, e)
+        }
+      }
     }
 
-    // If no stories found in either location, return empty array
+    // If no stories found in any location, return empty array
     return []
   } catch (error) {
     console.error("Error getting stories from localStorage:", error)
