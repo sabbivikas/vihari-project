@@ -12,7 +12,6 @@ import { DialogueBubbles } from "@/components/dialogue-bubbles"
 import { StoryButton } from "@/components/story-button"
 import { StoriesSection } from "@/components/stories-section"
 import { useMediaQuery } from "@/hooks/use-media-query"
-import { DebugInfo } from "@/components/debug-info"
 
 type TimeOfDay = "night"
 
@@ -298,7 +297,6 @@ export default function Home() {
           </div>
         </div>
       </div>
-      <DebugInfo />
     </>
   )
 }

@@ -8,9 +8,6 @@ export interface LocalStory {
   created_at: string
 }
 
-// Use a consistent key for localStorage
-const STORIES_STORAGE_KEY = "bus-stop-stories"
-
 export function saveStoryToLocalStorage(story: Omit<LocalStory, "id" | "created_at">) {
   if (!isBrowser) return null
 
@@ -27,14 +24,14 @@ export function saveStoryToLocalStorage(story: Omit<LocalStory, "id" | "created_
     }
 
     // Get existing stories
-    const existingStoriesJSON = localStorage.getItem(STORIES_STORAGE_KEY)
+    const existingStoriesJSON = localStorage.getItem("chapter-1-stories")
     const existingStories: LocalStory[] = existingStoriesJSON ? JSON.parse(existingStoriesJSON) : []
 
     // Add new story
     const updatedStories = [newStory, ...existingStories]
 
     // Save back to localStorage
-    localStorage.setItem(STORIES_STORAGE_KEY, JSON.stringify(updatedStories))
+    localStorage.setItem("chapter-1-stories", JSON.stringify(updatedStories))
 
     return newStory
   } catch (error) {
@@ -47,7 +44,7 @@ export function getStoriesFromLocalStorage(): LocalStory[] {
   if (!isBrowser) return []
 
   try {
-    const storiesJSON = localStorage.getItem(STORIES_STORAGE_KEY)
+    const storiesJSON = localStorage.getItem("chapter-1-stories")
     return storiesJSON ? JSON.parse(storiesJSON) : []
   } catch (error) {
     console.error("Error getting stories from localStorage:", error)

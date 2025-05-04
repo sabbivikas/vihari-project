@@ -3,22 +3,15 @@
 import { useEffect } from "react"
 import { setupDatabase } from "@/app/actions"
 
+// We don't need to track state since we're using a global flag in story-service.ts
 export function DbInitializer() {
   useEffect(() => {
     const initDb = async () => {
       try {
-        const result = await setupDatabase()
-
-        // Set the localStorage flag based on the result
-        if (typeof window !== "undefined") {
-          localStorage.setItem("useLocalStorageOnly", result.useLocalStorage ? "true" : "false")
-        }
+        await setupDatabase()
+        // The setupDatabase function will set the useLocalStorageOnly flag if needed
       } catch (error) {
-        console.error("Error initializing database:", error)
-        // Set to use localStorage on error
-        if (typeof window !== "undefined") {
-          localStorage.setItem("useLocalStorageOnly", "true")
-        }
+        // Silently fail - we'll fall back to localStorage
       }
     }
 
