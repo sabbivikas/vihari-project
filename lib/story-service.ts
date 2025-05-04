@@ -1,5 +1,5 @@
 import { supabase } from "./supabase"
-import { saveStoryToLocalStorage, getStoriesFromLocalStorage, migrateStoriesIfNeeded } from "./local-storage"
+import { saveStoryToLocalStorage, getStoriesFromLocalStorage } from "./local-storage"
 
 export interface Story {
   id?: string
@@ -10,24 +10,7 @@ export interface Story {
 }
 
 // Flag to track if we should use localStorage directly
-// Store this in localStorage so it persists between page reloads
-const getUseLocalStorageFlag = (): boolean => {
-  if (typeof window === "undefined") return false
-  return localStorage.getItem("useLocalStorageOnly") === "true"
-}
-
-const setUseLocalStorageFlag = (value: boolean): void => {
-  if (typeof window === "undefined") return
-  localStorage.setItem("useLocalStorageOnly", value ? "true" : "false")
-}
-
-let useLocalStorageOnly = getUseLocalStorageFlag()
-
-// Ensure we migrate stories on module load
-if (typeof window !== "undefined") {
-  // Run migration on module load
-  migrateStoriesIfNeeded()
-}
+let useLocalStorageOnly = false
 
 export async function createStory(story: Story) {
   try {
@@ -48,7 +31,7 @@ export async function createStory(story: Story) {
           title: story.title || "Untitled",
           content: story.content,
           author: story.author || "Anonymous",
-          key: "bus-stop-stories",
+          key: "chapter-1-stories",
         },
       ])
       .select()
@@ -57,7 +40,6 @@ export async function createStory(story: Story) {
       // If the table doesn't exist, set the flag to use localStorage directly next time
       if (error.message && error.message.includes("does not exist")) {
         useLocalStorageOnly = true
-        setUseLocalStorageFlag(true)
       }
 
       // Fallback to localStorage
@@ -81,11 +63,6 @@ export async function createStory(story: Story) {
 
 export async function getStories() {
   try {
-    // Ensure stories are migrated before retrieving
-    if (typeof window !== "undefined") {
-      migrateStoriesIfNeeded()
-    }
-
     // If we already know the table doesn't exist, use localStorage directly
     if (useLocalStorageOnly) {
       return getStoriesFromLocalStorage()
@@ -95,14 +72,13 @@ export async function getStories() {
     const { data, error } = await supabase
       .from("stories")
       .select("*")
-      .eq("key", "bus-stop-stories")
+      .eq("key", "chapter-1-stories")
       .order("created_at", { ascending: false })
 
     if (error) {
       // If the table doesn't exist, set the flag to use localStorage directly next time
       if (error.message && error.message.includes("does not exist")) {
         useLocalStorageOnly = true
-        setUseLocalStorageFlag(true)
         // This is an expected error, so we don't need to log it
       } else {
         // Only log unexpected errors
@@ -113,17 +89,8 @@ export async function getStories() {
       return getStoriesFromLocalStorage()
     }
 
-    // If we successfully got data from Supabase, return it
-    if (data && data.length > 0) {
-      return data
-    }
-
-    // If no data in Supabase, check localStorage as well
-    // This helps during the transition period
-    const localStories = getStoriesFromLocalStorage()
-    return localStories
+    return data || []
   } catch (error) {
-    console.error("Error in getStories:", error)
     // Fallback to localStorage for any other errors
     return getStoriesFromLocalStorage()
   }

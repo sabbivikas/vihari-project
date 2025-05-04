@@ -12,7 +12,6 @@ import { DialogueBubbles } from "@/components/dialogue-bubbles"
 import { StoryButton } from "@/components/story-button"
 import { StoriesSection } from "@/components/stories-section"
 import { useMediaQuery } from "@/hooks/use-media-query"
-import { migrateStoriesIfNeeded } from "@/lib/local-storage"
 
 type TimeOfDay = "night"
 
@@ -150,14 +149,6 @@ export default function Home() {
 
     return () => {
       document.removeEventListener("fullscreenchange", handleFullscreenChange)
-    }
-  }, [])
-
-  // Run story migration on page load
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      // Automatically migrate stories from old storage key to new one
-      migrateStoriesIfNeeded()
     }
   }, [])
 
