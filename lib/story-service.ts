@@ -1,5 +1,5 @@
 import { supabase } from "./supabase"
-import { saveStoryToLocalStorage, getStoriesFromLocalStorage, migrateStoriesIfNeeded } from "./local-storage"
+import { saveStoryToLocalStorage, getStoriesFromLocalStorage } from "./local-storage"
 
 export interface Story {
   id?: string
@@ -22,12 +22,6 @@ const setUseLocalStorageFlag = (value: boolean): void => {
 }
 
 let useLocalStorageOnly = getUseLocalStorageFlag()
-
-// Ensure we migrate stories on module load
-if (typeof window !== "undefined") {
-  // Run migration on module load
-  migrateStoriesIfNeeded()
-}
 
 export async function createStory(story: Story) {
   try {
@@ -81,11 +75,6 @@ export async function createStory(story: Story) {
 
 export async function getStories() {
   try {
-    // Ensure stories are migrated before retrieving
-    if (typeof window !== "undefined") {
-      migrateStoriesIfNeeded()
-    }
-
     // If we already know the table doesn't exist, use localStorage directly
     if (useLocalStorageOnly) {
       return getStoriesFromLocalStorage()

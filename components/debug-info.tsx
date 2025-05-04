@@ -1,49 +1,45 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { migrateStoriesIfNeeded } from "@/lib/local-storage"
-import { getStories } from "@/lib/story-service"
 
 export function DebugInfo() {
-  const [storageInfo, setStorageInfo] = useState<{ [key: string]: number }>({})
   const [isVisible, setIsVisible] = useState(false)
+  const [debugInfo, setDebugInfo] = useState({
+    useLocalStorageOnly: "unknown",
+    localStorageStories: "unknown",
+  })
 
   useEffect(() => {
-    const updateStorageInfo = () => {
-      const info: { [key: string]: number } = {}
+    // Update debug info
+    const updateDebugInfo = () => {
+      if (typeof window === "undefined") return
 
-      // Check for stories in different localStorage keys
-      const keys = ["bus-stop-stories", "chapter-1-stories"]
-
-      keys.forEach((key) => {
-        try {
-          const data = localStorage.getItem(key)
-          if (data) {
-            const parsed = JSON.parse(data)
-            info[key] = Array.isArray(parsed) ? parsed.length : 0
-          } else {
-            info[key] = 0
-          }
-        } catch (e) {
-          info[key] = -1 // Error parsing
-        }
+      setDebugInfo({
+        useLocalStorageOnly: localStorage.getItem("useLocalStorageOnly") || "not set",
+        localStorageStories: localStorage.getItem("bus-stop-stories")
+          ? `${JSON.parse(localStorage.getItem("bus-stop-stories") || "[]").length} stories`
+          : "no stories",
       })
-
-      setStorageInfo(info)
     }
 
-    updateStorageInfo()
+    updateDebugInfo()
 
-    // Update when storage changes
-    window.addEventListener("storage", updateStorageInfo)
-    return () => window.removeEventListener("storage", updateStorageInfo)
-  }, [])
+    // Update every second while visible
+    let interval: NodeJS.Timeout | null = null
+    if (isVisible) {
+      interval = setInterval(updateDebugInfo, 1000)
+    }
+
+    return () => {
+      if (interval) clearInterval(interval)
+    }
+  }, [isVisible])
 
   if (!isVisible) {
     return (
       <button
         onClick={() => setIsVisible(true)}
-        className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-amber-800/80 text-white text-xs px-2 py-1 rounded-full"
+        className="fixed bottom-2 left-2 bg-gray-800/50 text-white/70 text-xs px-2 py-1 rounded-md z-50"
       >
         Debug
       </button>
@@ -51,44 +47,16 @@ export function DebugInfo() {
   }
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-amber-800/80 text-white text-xs p-2 rounded-md">
+    <div className="fixed bottom-2 left-2 bg-gray-800/80 text-white/90 text-xs p-2 rounded-md z-50 max-w-xs">
       <div className="flex justify-between mb-1">
-        <span>Storage Info:</span>
-        <button onClick={() => setIsVisible(false)} className="ml-4">
-          ×
+        <h4 className="font-bold">Debug Info</h4>
+        <button onClick={() => setIsVisible(false)} className="text-white/70 hover:text-white">
+          Close
         </button>
       </div>
-      {Object.entries(storageInfo).map(([key, count]) => (
-        <div key={key}>
-          {key}: {count} stories
-        </div>
-      ))}
-      <div className="mt-1 flex gap-2">
-        <button
-          onClick={() => {
-            if (typeof window !== "undefined") {
-              migrateStoriesIfNeeded()
-              // Trigger update
-              window.dispatchEvent(new Event("storage"))
-            }
-          }}
-          className="bg-amber-700 px-1 rounded"
-        >
-          Migrate
-        </button>
-        <button
-          onClick={() => {
-            if (typeof window !== "undefined") {
-              getStories().then((stories: any) => {
-                console.log("Stories:", stories)
-                alert(`Found ${stories.length} stories`)
-              })
-            }
-          }}
-          className="bg-amber-700 px-1 rounded"
-        >
-          Load
-        </button>
+      <div>
+        <div>Storage Mode: {debugInfo.useLocalStorageOnly}</div>
+        <div>Local Stories: {debugInfo.localStorageStories}</div>
       </div>
     </div>
   )

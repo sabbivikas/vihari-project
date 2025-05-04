@@ -49,6 +49,42 @@ body {
   }
 }
 
+@keyframes softFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes gentleSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes subtleBreathing {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+@keyframes delicateShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
 @layer utilities {
   .animate-blink {
     animation: blink 0.8s infinite;
@@ -60,5 +96,43 @@ body {
 
   .animate-pulse-slow {
     animation: pulseGlow 3s infinite;
+  }
+
+  .animate-float {
+    animation: softFloat 3s ease-in-out infinite;
+  }
+
+  .animate-gentle-spin {
+    animation: gentleSpin 12s linear infinite;
+  }
+  
+  .animate-breathing {
+    animation: subtleBreathing 4s ease-in-out infinite;
+  }
+  
+  .animate-shimmer {
+    background: linear-gradient(90deg, 
+      rgba(255,255,255,0) 0%, 
+      rgba(255,255,255,0.05) 25%, 
+      rgba(255,255,255,0.1) 50%, 
+      rgba(255,255,255,0.05) 75%, 
+      rgba(255,255,255,0) 100%);
+    background-size: 200% 100%;
+    animation: delicateShimmer 3s infinite;
+  }
+
+  .font-poetic {
+    font-family: "Garamond", "Times New Roman", serif;
+    letter-spacing: 0.05em;
+    font-weight: 300;
+  }
+  
+  /* Responsive spacing utilities */
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  
+  .safe-top {
+    padding-top: env(safe-area-inset-top, 0);
   }
 }

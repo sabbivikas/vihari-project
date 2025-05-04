@@ -2,13 +2,9 @@
 
 import { useEffect } from "react"
 import { setupDatabase } from "@/app/actions"
-import { migrateStoriesIfNeeded } from "@/lib/local-storage"
 
 export function DbInitializer() {
   useEffect(() => {
-    // Migrate stories from old key to new key
-    migrateStoriesIfNeeded()
-
     const initDb = async () => {
       try {
         const result = await setupDatabase()
