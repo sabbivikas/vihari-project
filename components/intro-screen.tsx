@@ -55,8 +55,8 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
     >
       <Fireflies />
 
-      <div className="relative z-10 text-center px-4">
-        <h1 className="font-cormorant text-xs sm:text-sm md:text-base font-light text-white/70 mb-2 sm:mb-3 tracking-widest">
+      <div className="relative z-10 text-center">
+        <h1 className="font-cormorant text-sm md:text-base font-light text-white/70 mb-3 tracking-widest">
           {text}
           <span
             className={`inline-block w-[0.5em] h-[1.2em] bg-white/50 ml-1 animate-blink ${
@@ -66,7 +66,7 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
         </h1>
 
         {showSubtitle && (
-          <h2 className="font-cormorant text-lg sm:text-xl md:text-3xl text-white opacity-0 animate-fade-in tracking-wide font-light italic">
+          <h2 className="font-cormorant text-xl md:text-3xl text-white opacity-0 animate-fade-in tracking-wide font-light italic">
             {subtitle}
           </h2>
         )}

@@ -1,17 +1,13 @@
 "use client"
 
-import { useEffect, useRef, memo } from "react"
+import { useEffect, useRef } from "react"
 
 interface PassingCarsProps {
   timeOfDay: "day" | "night"
 }
 
-// Using memo to prevent unnecessary re-renders
-export const PassingCars = memo(function PassingCars({ timeOfDay }: PassingCarsProps) {
+export function PassingCars({ timeOfDay }: PassingCarsProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const carsRef = useRef<Car[]>([])
-  const animationIdRef = useRef<number>(0)
-  const spawnTimerIdRef = useRef<NodeJS.Timeout | null>(null)
 
   // Car type definition
   type Car = {
@@ -70,6 +66,9 @@ export const PassingCars = memo(function PassingCars({ timeOfDay }: PassingCarsP
     const minFlyHeight = roadY - buildingTop // Just above buildings
     const maxFlyHeight = roadY - cloudBottom // Just below clouds
 
+    // Cars array
+    const cars: Car[] = []
+
     // Function to create a new flying car
     const createCar = () => {
       // Randomly decide direction
@@ -118,7 +117,7 @@ export const PassingCars = memo(function PassingCars({ timeOfDay }: PassingCarsP
       }
 
       // Add to cars array
-      carsRef.current.push(car)
+      cars.push(car)
     }
 
     // Animation loop
@@ -126,8 +125,8 @@ export const PassingCars = memo(function PassingCars({ timeOfDay }: PassingCarsP
       ctx.clearRect(0, 0, canvas.width, canvas.height)
 
       // Update and draw cars
-      for (let i = carsRef.current.length - 1; i >= 0; i--) {
-        const car = carsRef.current[i]
+      for (let i = cars.length - 1; i >= 0; i--) {
+        const car = cars[i]
 
         // Update hover animation
         car.hoverPosition += car.hoverSpeed
@@ -145,7 +144,7 @@ export const PassingCars = memo(function PassingCars({ timeOfDay }: PassingCarsP
           (car.direction === "right" && car.x > canvas.width + 50) ||
           (car.direction === "left" && car.x < -car.width - 50)
         ) {
-          carsRef.current.splice(i, 1)
+          cars.splice(i, 1)
           continue
         }
 
@@ -315,11 +314,10 @@ export const PassingCars = memo(function PassingCars({ timeOfDay }: PassingCarsP
         }
       }
 
-      animationIdRef.current = requestAnimationFrame(animate)
+      requestAnimationFrame(animate)
     }
 
-    // Start animation
-    animationIdRef.current = requestAnimationFrame(animate)
+    const animationId = requestAnimationFrame(animate)
 
     // Spawn initial car
     createCar()
@@ -327,25 +325,23 @@ export const PassingCars = memo(function PassingCars({ timeOfDay }: PassingCarsP
     // Spawn cars at random intervals
     const spawnCar = () => {
       createCar()
-      console.log("Flying car created, total cars:", carsRef.current.length)
+      console.log("Flying car created, total cars:", cars.length)
 
       // Schedule next car with random delay (between 5-15 seconds)
       const nextDelay = 5000 + Math.random() * 10000
-      spawnTimerIdRef.current = setTimeout(spawnCar, nextDelay)
+      setTimeout(spawnCar, nextDelay)
     }
 
     // Start spawning cars after a short delay
     const initialDelay = 2000 + Math.random() * 3000
-    spawnTimerIdRef.current = setTimeout(spawnCar, initialDelay)
+    const spawnTimerId = setTimeout(spawnCar, initialDelay)
 
     return () => {
       window.removeEventListener("resize", resizeCanvas)
-      cancelAnimationFrame(animationIdRef.current)
-      if (spawnTimerIdRef.current) {
-        clearTimeout(spawnTimerIdRef.current)
-      }
+      cancelAnimationFrame(animationId)
+      clearTimeout(spawnTimerId)
     }
-  }, []) // Empty dependency array to ensure this only runs once
+  }, [carColors])
 
   return <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none z-3" />
-})
+}

@@ -5,13 +5,10 @@ import { RainEffect } from "@/components/rain-effect"
 import { StaticCityscape } from "@/components/static-cityscape"
 import { MovingClouds } from "@/components/moving-clouds"
 import { PassingCars } from "@/components/passing-cars"
-import { Pause, Maximize, Minimize, X, Headphones } from "lucide-react"
+import { Music, Pause, Maximize, Minimize } from "lucide-react"
 import { ResponsiveContainer } from "@/components/responsive-container"
 import { IntroScreen } from "@/components/intro-screen"
 import { DialogueBubbles } from "@/components/dialogue-bubbles"
-import { StoryButton } from "@/components/story-button"
-import { StoriesSection } from "@/components/stories-section"
-import { useMediaQuery } from "@/hooks/use-media-query"
 
 type TimeOfDay = "night"
 
@@ -32,11 +29,6 @@ export default function Home() {
   const [transitionProgress] = useState(0)
   const [showIntro, setShowIntro] = useState(true)
   const [appOpacity, setAppOpacity] = useState(0)
-  const [showStories, setShowStories] = useState(false)
-
-  // Responsive breakpoints
-  const isMobile = useMediaQuery("(max-width: 640px)")
-  const isTablet = useMediaQuery("(min-width: 641px) and (max-width: 1024px)")
 
   // Handle intro completion
   const handleIntroComplete = () => {
@@ -135,11 +127,6 @@ export default function Home() {
     }
   }
 
-  // Toggle stories section
-  const toggleStories = () => {
-    setShowStories(!showStories)
-  }
-
   useEffect(() => {
     const handleFullscreenChange = () => {
       setIsFullscreen(!!document.fullscreenElement)
@@ -159,23 +146,18 @@ export default function Home() {
       <div className="transition-opacity duration-1500" style={{ opacity: appOpacity }}>
         <ResponsiveContainer>
           <main className="w-full h-full flex flex-col relative overflow-hidden">
-            {/* Fullscreen button - hidden on mobile devices */}
-            {!isMobile && (
-              <button
-                className="absolute top-3 md:top-4 right-3 md:right-4 z-20 w-8 h-8 md:w-10 md:h-10 rounded-full 
-                         bg-indigo-900/20 backdrop-blur-sm flex items-center justify-center text-white/90 
-                         hover:bg-indigo-800/30 transition-all duration-300
-                         border border-indigo-500/20 shadow-lg shadow-indigo-900/5 hover:shadow-indigo-700/10"
-                onClick={toggleFullscreen}
-                title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-              >
-                {isFullscreen ? (
-                  <Minimize className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                ) : (
-                  <Maximize className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                )}
-              </button>
-            )}
+            {/* Fullscreen button */}
+            <button
+              className="absolute top-4 right-4 z-20 w-10 h-10 md:w-12 md:h-12 rounded-full bg-black/20 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 transition-colors"
+              onClick={toggleFullscreen}
+              title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+            >
+              {isFullscreen ? (
+                <Minimize className="w-4 h-4 md:w-5 md:h-5" />
+              ) : (
+                <Maximize className="w-4 h-4 md:w-5 md:h-5" />
+              )}
+            </button>
 
             {/* Static cityscape background */}
             <StaticCityscape timeOfDay={timeOfDay} weather="rain" transitionProgress={transitionProgress} />
@@ -192,110 +174,18 @@ export default function Home() {
             {/* Interactive dialogue bubbles */}
             <DialogueBubbles timeOfDay={timeOfDay} />
 
-            {/* Story button */}
-            <StoryButton isMobile={isMobile} />
-
-            {/* Bottom left control - music button */}
-            <div className={`absolute ${isMobile ? "bottom-4 left-4" : "bottom-6 left-6"} z-10`}>
-              <div className="group relative">
-                <button
-                  className={`${isMobile ? "w-9 h-9" : "w-10 h-10 md:w-12 md:h-12"} rounded-full 
-                 bg-indigo-900/20 backdrop-blur-sm flex items-center justify-center 
-                 text-amber-100/90 transition-all duration-300 animate-breathing
-                 border border-indigo-500/20 shadow-lg hover:shadow-xl
-                 hover:bg-indigo-800/30 hover:border-indigo-400/30
-                 before:absolute before:inset-0 before:rounded-full before:bg-gradient-to-t 
-                 before:from-amber-500/5 before:to-indigo-600/10 before:opacity-70 before:z-[-1]`}
-                  onClick={togglePlay}
-                  aria-label={isPlaying ? "Pause music" : "Play music"}
-                >
-                  {isPlaying ? (
-                    <Pause className={`${isMobile ? "w-3.5 h-3.5" : "w-4 h-4 md:w-5 md:h-5"} text-amber-100/90`} />
-                  ) : (
-                    <Headphones className={`${isMobile ? "w-3.5 h-3.5" : "w-4 h-4 md:w-5 md:h-5"} text-amber-100/90`} />
-                  )}
-                  <div className="absolute inset-0 rounded-full bg-amber-400/5 animate-pulse-slow opacity-0 group-hover:opacity-100"></div>
-                </button>
-
-                {/* Subtle glow effect */}
-                <div className="absolute inset-0 rounded-full bg-amber-300/5 blur-md -z-10"></div>
-
-                {/* Tooltip */}
-                {!isMobile && (
-                  <div
-                    className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 pointer-events-none
-                  opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                  >
-                    <div
-                      className="bg-indigo-900/70 text-amber-100/90 px-2.5 py-1 rounded-md shadow-md text-xs whitespace-nowrap
-                    font-cormorant italic backdrop-blur-sm"
-                    >
-                      {isPlaying ? "Pause Music" : "Play Music"}
-                    </div>
-                    <div className="w-2 h-2 bg-indigo-900/70 rotate-45 absolute -bottom-1 left-1/2 -translate-x-1/2"></div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Bottom right control - stories toggle */}
-            <div className={`absolute ${isMobile ? "bottom-4 right-4" : "bottom-6 right-6"} z-10`}>
-              <div className="group relative">
-                <button
-                  className={`${isMobile ? "w-9 h-9" : "w-10 h-10 md:w-12 md:h-12"} rounded-full 
-                 bg-indigo-900/20 backdrop-blur-sm flex items-center justify-center 
-                 text-amber-100/90 transition-all duration-300 animate-breathing
-                 border border-indigo-500/20 shadow-lg hover:shadow-xl
-                 hover:bg-indigo-800/30 hover:border-indigo-400/30
-                 before:absolute before:inset-0 before:rounded-full before:bg-gradient-to-t 
-                 before:from-amber-500/5 before:to-indigo-600/10 before:opacity-70 before:z-[-1]`}
-                  onClick={toggleStories}
-                  aria-label="View stories"
-                >
-                  <span className={`font-cormorant ${isMobile ? "text-base" : "text-lg md:text-xl"}`}>📖</span>
-                  <div className="absolute inset-0 rounded-full bg-amber-400/5 animate-pulse-slow opacity-0 group-hover:opacity-100"></div>
-                </button>
-
-                {/* Subtle glow effect */}
-                <div className="absolute inset-0 rounded-full bg-amber-300/5 blur-md -z-10"></div>
-
-                {/* Tooltip */}
-                {!isMobile && (
-                  <div
-                    className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 pointer-events-none
-                  opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                  >
-                    <div
-                      className="bg-indigo-900/70 text-amber-100/90 px-2.5 py-1 rounded-md shadow-md text-xs whitespace-nowrap
-                    font-cormorant italic backdrop-blur-sm"
-                    >
-                      View Stories
-                    </div>
-                    <div className="w-2 h-2 bg-indigo-900/70 rotate-45 absolute -bottom-1 left-1/2 -translate-x-1/2"></div>
-                  </div>
-                )}
-              </div>
+            {/* Bottom controls - only music button */}
+            <div className="absolute bottom-0 right-0 z-10 p-4 md:p-6 flex justify-end items-end">
+              {/* Music button */}
+              <button
+                className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-black/20 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 transition-colors"
+                onClick={togglePlay}
+              >
+                {isPlaying ? <Pause className="w-4 h-4 md:w-5 md:h-5" /> : <Music className="w-4 h-4 md:w-5 md:h-5" />}
+              </button>
             </div>
           </main>
         </ResponsiveContainer>
-
-        {/* Stories section */}
-        <div
-          className={`fixed inset-0 z-40 transition-transform duration-500 ease-in-out transform ${
-            showStories ? "translate-y-0" : "translate-y-full"
-          } overflow-y-auto`}
-        >
-          <div className="min-h-screen bg-amber-900/95 pt-16 pb-24">
-            <button
-              onClick={toggleStories}
-              className="absolute top-3 md:top-4 right-3 md:right-4 bg-amber-800/40 hover:bg-amber-800/60 
-                       text-amber-50 p-1.5 sm:p-2 rounded-full transition-colors shadow-md"
-            >
-              <X className="w-4 h-4 sm:w-5 sm:h-5" />
-            </button>
-            <StoriesSection />
-          </div>
-        </div>
       </div>
     </>
   )
