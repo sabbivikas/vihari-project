@@ -24,6 +24,7 @@ export async function setupDatabase() {
 
     return { success: true }
   } catch (error) {
+    console.error("Error in setupDatabase:", error)
     // Silently fail - we'll fall back to localStorage
     return { success: false, error }
   }

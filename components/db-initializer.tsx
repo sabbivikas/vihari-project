@@ -2,16 +2,27 @@
 
 import { useEffect } from "react"
 import { setupDatabase } from "@/app/actions"
+import { migrateStoriesIfNeeded } from "@/lib/local-storage"
 
-// We don't need to track state since we're using a global flag in story-service.ts
 export function DbInitializer() {
   useEffect(() => {
+    // Migrate stories from old key to new key
+    migrateStoriesIfNeeded()
+
     const initDb = async () => {
       try {
-        await setupDatabase()
-        // The setupDatabase function will set the useLocalStorageOnly flag if needed
+        const result = await setupDatabase()
+
+        // Set the localStorage flag based on the result
+        if (typeof window !== "undefined") {
+          localStorage.setItem("useLocalStorageOnly", result.useLocalStorage ? "true" : "false")
+        }
       } catch (error) {
-        // Silently fail - we'll fall back to localStorage
+        console.error("Error initializing database:", error)
+        // Set to use localStorage on error
+        if (typeof window !== "undefined") {
+          localStorage.setItem("useLocalStorageOnly", "true")
+        }
       }
     }
 

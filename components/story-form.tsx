@@ -5,6 +5,7 @@ import type React from "react"
 import { useState } from "react"
 import { createStory } from "@/lib/story-service"
 import { useToast } from "@/hooks/use-toast"
+import { useMediaQuery } from "@/hooks/use-media-query"
 
 interface StoryFormProps {
   onSuccess: () => void
@@ -18,6 +19,7 @@ export function StoryForm({ onSuccess }: StoryFormProps) {
     author: "",
   })
   const { toast } = useToast()
+  const isMobile = useMediaQuery("(max-width: 640px)")
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
@@ -99,7 +101,7 @@ export function StoryForm({ onSuccess }: StoryFormProps) {
             value={formData.content}
             onChange={handleChange}
             required
-            rows={6}
+            rows={isMobile ? 5 : 6}
             className="w-full px-3 py-2 bg-amber-50/80 border border-amber-800/30 rounded-sm
                      font-cormorant text-base sm:text-lg text-amber-900 placeholder-amber-700/50
                      focus:outline-none focus:ring-1 focus:ring-amber-800/50

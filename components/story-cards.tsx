@@ -4,12 +4,17 @@ import { useEffect, useState } from "react"
 import { getStories, type Story } from "@/lib/story-service"
 import { formatDistanceToNow } from "date-fns"
 import { StoryDetailModal } from "./story-detail-modal"
+import { useMediaQuery } from "@/hooks/use-media-query"
 
 export function StoryCards() {
   const [stories, setStories] = useState<Story[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selectedStory, setSelectedStory] = useState<Story | null>(null)
+
+  // Check if on mobile
+  const isMobile = useMediaQuery("(max-width: 640px)")
+  const isTablet = useMediaQuery("(min-width: 641px) and (max-width: 1024px)")
 
   // Function to load stories - extracted so it can be called from other components
   const loadStories = async () => {
@@ -69,11 +74,20 @@ export function StoryCards() {
     )
   }
 
+  // Determine grid columns based on screen size
+  const gridCols = isMobile ? "grid-cols-1" : isTablet ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+      <div className={`grid ${gridCols} gap-4 sm:gap-6`}>
         {stories.map((story, index) => (
-          <StoryCard key={story.id || index} story={story} index={index} onClick={() => setSelectedStory(story)} />
+          <StoryCard
+            key={story.id || index}
+            story={story}
+            index={index}
+            onClick={() => setSelectedStory(story)}
+            isMobile={isMobile}
+          />
         ))}
       </div>
 
@@ -85,12 +99,26 @@ export function StoryCards() {
   )
 }
 
-function StoryCard({ story, index, onClick }: { story: Story; index: number; onClick: () => void }) {
+function StoryCard({
+  story,
+  index,
+  onClick,
+  isMobile,
+}: {
+  story: Story
+  index: number
+  onClick: () => void
+  isMobile: boolean
+}) {
   // Generate a random rotation between -3 and 3 degrees
-  const rotation = (Math.random() * 6 - 3).toFixed(1)
+  // Use less rotation on mobile for better readability
+  const rotation = (Math.random() * (isMobile ? 3 : 6) - (isMobile ? 1.5 : 3)).toFixed(1)
 
   // Extract first few lines of content (about 100 characters)
-  const previewContent = story.content.length > 100 ? `${story.content.substring(0, 100)}...` : story.content
+  // Show less content on mobile
+  const previewLength = isMobile ? 80 : 100
+  const previewContent =
+    story.content.length > previewLength ? `${story.content.substring(0, previewLength)}...` : story.content
 
   // Format the date
   const formattedDate = story.created_at
@@ -99,7 +127,7 @@ function StoryCard({ story, index, onClick }: { story: Story; index: number; onC
 
   return (
     <div
-      className="animate-fade-in opacity-0 cursor-pointer transition-transform hover:scale-[1.02]"
+      className="animate-fade-in opacity-0 cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98]"
       style={{
         animationDelay: `${index * 150}ms`,
         animationFillMode: "forwards",
@@ -114,7 +142,7 @@ function StoryCard({ story, index, onClick }: { story: Story; index: number; onC
                     relative overflow-hidden"
       >
         {/* Title */}
-        <h3 className="font-cormorant text-lg sm:text-xl text-amber-900 mb-2">{story.title || "Untitled"}</h3>
+        <h3 className="font-cormorant text-lg sm:text-xl text-amber-900 mb-2 pr-4">{story.title || "Untitled"}</h3>
 
         {/* Content preview */}
         <p className="font-cormorant text-sm sm:text-base text-amber-800 mb-3 sm:mb-4 whitespace-pre-line">
@@ -126,8 +154,12 @@ function StoryCard({ story, index, onClick }: { story: Story; index: number; onC
           {story.author} · {formattedDate}
         </div>
 
-        {/* Read more indicator */}
-        <div className="mt-2 text-xs text-amber-700/60 italic text-right">Click to read more</div>
+        {/* Read more indicator - more prominent on mobile */}
+        <div
+          className={`mt-2 ${isMobile ? "text-sm text-amber-700/80" : "text-xs text-amber-700/60"} italic text-right`}
+        >
+          {isMobile ? "Tap to read" : "Click to read more"}
+        </div>
 
         {/* Torn edge effect */}
         <div className="absolute bottom-0 left-0 right-0 h-2 bg-amber-50 overflow-hidden">
