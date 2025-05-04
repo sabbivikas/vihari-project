@@ -52,6 +52,7 @@ export function DialogueBubbles({ timeOfDay }: DialogueBubblesProps) {
     fullText: string,
     setText: React.Dispatch<React.SetStateAction<string>>,
     ref: React.MutableRefObject<NodeJS.Timeout | null>,
+    onComplete: () => void,
   ) => {
     let index = 0
 
@@ -60,10 +61,31 @@ export function DialogueBubbles({ timeOfDay }: DialogueBubblesProps) {
         setText(fullText.slice(0, index))
         index++
         ref.current = setTimeout(type, 50) // Adjust speed as needed
+      } else {
+        // Animation completed
+        onComplete()
       }
     }
 
     type()
+  }
+
+  // Set timeout to hide dialogue after 7 seconds
+  const setHideTimeout = (isLeft: boolean, timeoutRef: React.MutableRefObject<NodeJS.Timeout | null>) => {
+    // Clear any existing timeout
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current)
+    }
+
+    // Set new timeout
+    timeoutRef.current = setTimeout(() => {
+      if (isLeft) {
+        setLeftDialogueVisible(false)
+      } else {
+        setRightDialogueVisible(false)
+      }
+      timeoutRef.current = null
+    }, 7000) // 7 seconds
   }
 
   // Handle mouse movement
@@ -96,7 +118,7 @@ export function DialogueBubbles({ timeOfDay }: DialogueBubblesProps) {
       if (rightTypingRef.current) clearTimeout(rightTypingRef.current)
 
       // Start typing animation
-      animateTyping(leftFullText, setLeftDialogueText, leftTypingRef)
+      animateTyping(leftFullText, setLeftDialogueText, leftTypingRef, () => setHideTimeout(true, leftTimeoutRef))
     }
 
     // Handle right character hover
@@ -112,24 +134,7 @@ export function DialogueBubbles({ timeOfDay }: DialogueBubblesProps) {
       if (rightTypingRef.current) clearTimeout(rightTypingRef.current)
 
       // Start typing animation
-      animateTyping(rightFullText, setRightDialogueText, rightTypingRef)
-    }
-
-    // If not hovering over any character, set timeouts to hide dialogues after 5 seconds
-    else if (!isOverLeftCharacter && !isOverRightCharacter) {
-      if (leftDialogueVisible && !leftTimeoutRef.current) {
-        leftTimeoutRef.current = setTimeout(() => {
-          setLeftDialogueVisible(false)
-          leftTimeoutRef.current = null
-        }, 5000)
-      }
-
-      if (rightDialogueVisible && !rightTimeoutRef.current) {
-        rightTimeoutRef.current = setTimeout(() => {
-          setRightDialogueVisible(false)
-          rightTimeoutRef.current = null
-        }, 5000)
-      }
+      animateTyping(rightFullText, setRightDialogueText, rightTypingRef, () => setHideTimeout(false, rightTimeoutRef))
     }
   }
 
