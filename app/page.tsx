@@ -8,6 +8,7 @@ import { PassingCars } from "@/components/passing-cars"
 import { Music, Pause, Maximize, Minimize } from "lucide-react"
 import { ResponsiveContainer } from "@/components/responsive-container"
 import { IntroScreen } from "@/components/intro-screen"
+import { WelcomeMessage } from "@/components/welcome-message"
 import { DialogueBubbles } from "@/components/dialogue-bubbles"
 
 type TimeOfDay = "night"
@@ -28,11 +29,18 @@ export default function Home() {
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [transitionProgress] = useState(0)
   const [showIntro, setShowIntro] = useState(true)
+  const [showWelcome, setShowWelcome] = useState(false)
   const [appOpacity, setAppOpacity] = useState(0)
 
   // Handle intro completion
   const handleIntroComplete = () => {
     setShowIntro(false)
+    setShowWelcome(true)
+  }
+
+  // Handle welcome message completion
+  const handleWelcomeComplete = () => {
+    setShowWelcome(false)
     // Fade in the main app
     setTimeout(() => {
       setAppOpacity(1)
@@ -41,7 +49,7 @@ export default function Home() {
 
   // Initialize YouTube player
   useEffect(() => {
-    if (showIntro) return // Don't initialize player during intro
+    if (showIntro || showWelcome) return // Don't initialize player during intro or welcome
 
     // Load YouTube API
     if (!document.getElementById("youtube-api")) {
@@ -99,7 +107,7 @@ export default function Home() {
         playerRef.current.destroy()
       }
     }
-  }, [showIntro])
+  }, [showIntro, showWelcome])
 
   // Toggle play/pause
   const togglePlay = () => {
@@ -142,6 +150,7 @@ export default function Home() {
   return (
     <>
       {showIntro && <IntroScreen onComplete={handleIntroComplete} />}
+      {showWelcome && <WelcomeMessage onComplete={handleWelcomeComplete} />}
 
       <div className="transition-opacity duration-1500" style={{ opacity: appOpacity }}>
         <ResponsiveContainer>

@@ -1,40 +1,79 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 
 interface WelcomeMessageProps {
-  isDarkMode: boolean
+  onComplete: () => void
 }
 
-export function WelcomeMessage({ isDarkMode }: WelcomeMessageProps) {
-  const [isVisible, setIsVisible] = useState(false)
+export function WelcomeMessage({ onComplete }: WelcomeMessageProps) {
+  const [text, setText] = useState("")
+  const [showFadeIn, setShowFadeIn] = useState(false)
+  const [fadeOut, setFadeOut] = useState(false)
+  const typingRef = useRef<NodeJS.Timeout | null>(null)
+  const fadeTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+
+  const fullText = `some days, it feels like the world is moving too fast.
+everyone's rushing, posting, proving, performing.
+but deep down, you're just trying to figure out where you're going — and who you're becoming.
+
+this platform is a pause.
+a quiet stop on your journey.
+a place to write, reflect, and wander — without noise.
+
+begin your story. or leave a piece of it behind.
+
+- vikas sabbi`
 
   useEffect(() => {
-    // Delay the appearance of the welcome message for a smoother experience
-    const timer = setTimeout(() => {
-      setIsVisible(true)
-    }, 500)
+    let currentIndex = 0
 
-    return () => clearTimeout(timer)
-  }, [])
+    // Typewriter effect at normal speed (1x)
+    const typeText = () => {
+      if (currentIndex < fullText.length) {
+        setText(fullText.substring(0, currentIndex + 1))
+        currentIndex++
+        // 70ms is standard speed for typewriter effect
+        typingRef.current = setTimeout(typeText, 70)
+      } else {
+        // Text is complete, show fade-in effect
+        setShowFadeIn(true)
+
+        // Wait 5 seconds after text is complete, then fade out
+        fadeTimeoutRef.current = setTimeout(() => {
+          setFadeOut(true)
+
+          // Complete after fade out
+          setTimeout(onComplete, 1500)
+        }, 5000)
+      }
+    }
+
+    // Start typing after a short delay
+    typingRef.current = setTimeout(typeText, 500)
+
+    return () => {
+      if (typingRef.current) clearTimeout(typingRef.current)
+      if (fadeTimeoutRef.current) clearTimeout(fadeTimeoutRef.current)
+    }
+  }, [fullText, onComplete])
 
   return (
     <div
-      className={`
-        max-w-md p-6 rounded-lg backdrop-blur-sm transition-all duration-1000
-        ${isVisible ? "opacity-100" : "opacity-0"}
-        ${
-          isDarkMode
-            ? "bg-black/70 text-white border border-gray-800"
-            : "bg-white/70 text-gray-800 border border-gray-200"
-        }
-      `}
+      className={`fixed inset-0 bg-black flex flex-col items-center justify-center transition-opacity duration-1500 ${
+        fadeOut ? "opacity-0" : "opacity-100"
+      }`}
     >
-      <h1 className="text-2xl font-bold mb-2">Welcome to Codespace</h1>
-      <p className="text-sm opacity-80">
-        This is a chill space for you to focus while you code. Enjoy the ambient atmosphere, play some lo-fi beats, and
-        get into your flow state.
-      </p>
+      <div className="relative z-10 max-w-2xl mx-auto px-6 text-center">
+        <div className="font-cormorant text-white/90 text-lg md:text-xl space-y-6 whitespace-pre-line">
+          {text}
+          <span
+            className={`inline-block w-[0.5em] h-[1.2em] bg-white/50 ml-1 animate-blink ${
+              text.length === fullText.length ? "opacity-0" : "opacity-100"
+            }`}
+          ></span>
+        </div>
+      </div>
     </div>
   )
 }
