@@ -10,6 +10,9 @@ interface MovingCloudsProps {
 
 export function MovingClouds({ timeOfDay, speed = 1, transitionProgress = 0 }: MovingCloudsProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const animationIdRef = useRef<number | null>(null)
+  const cloudsRef = useRef<any[]>([])
+  const isInitializedRef = useRef(false)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -17,6 +20,16 @@ export function MovingClouds({ timeOfDay, speed = 1, transitionProgress = 0 }: M
 
     const ctx = canvas.getContext("2d")
     if (!ctx) return
+
+    // Cleanup any existing animation
+    if (animationIdRef.current) {
+      cancelAnimationFrame(animationIdRef.current)
+      animationIdRef.current = null
+    }
+
+    // Reset state
+    cloudsRef.current = []
+    isInitializedRef.current = false
 
     // Set canvas to full screen
     const resizeCanvas = () => {
@@ -27,19 +40,9 @@ export function MovingClouds({ timeOfDay, speed = 1, transitionProgress = 0 }: M
     resizeCanvas()
     window.addEventListener("resize", resizeCanvas)
 
-    // Cloud properties
-    const clouds: {
-      x: number
-      y: number
-      width: number
-      height: number
-      speed: number
-      segments: { x: number; y: number; radius: number }[]
-    }[] = []
-
     // Create realistic clouds - positioned at the top of the sky
     const createClouds = () => {
-      clouds.length = 0 // Clear existing clouds
+      cloudsRef.current = [] // Clear existing clouds
 
       // Create 5-8 clouds with varied sizes
       const cloudCount = 5 + Math.floor(Math.random() * 4)
@@ -83,18 +86,22 @@ export function MovingClouds({ timeOfDay, speed = 1, transitionProgress = 0 }: M
           })
         }
 
-        clouds.push(cloud)
+        cloudsRef.current.push(cloud)
       }
     }
 
-    createClouds()
+    // Initialize only once
+    if (!isInitializedRef.current) {
+      isInitializedRef.current = true
+      createClouds()
+    }
 
     // Animation loop
     const animate = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height)
 
       // Draw and update clouds
-      for (const cloud of clouds) {
+      for (const cloud of cloudsRef.current) {
         // Draw each cloud segment
         ctx.fillStyle = "#FFFFFF" // Pure white clouds
 
@@ -118,14 +125,22 @@ export function MovingClouds({ timeOfDay, speed = 1, transitionProgress = 0 }: M
         }
       }
 
-      requestAnimationFrame(animate)
+      // Continue animation only if component is still mounted
+      if (canvasRef.current) {
+        animationIdRef.current = requestAnimationFrame(animate)
+      }
     }
 
-    const animationId = requestAnimationFrame(animate)
+    animationIdRef.current = requestAnimationFrame(animate)
 
     return () => {
       window.removeEventListener("resize", resizeCanvas)
-      cancelAnimationFrame(animationId)
+      if (animationIdRef.current) {
+        cancelAnimationFrame(animationIdRef.current)
+        animationIdRef.current = null
+      }
+      cloudsRef.current = []
+      isInitializedRef.current = false
     }
   }, [timeOfDay, speed])
 

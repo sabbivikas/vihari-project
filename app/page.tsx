@@ -10,6 +10,8 @@ import { ResponsiveContainer } from "@/components/responsive-container"
 import { IntroScreen } from "@/components/intro-screen"
 import { WelcomeMessage } from "@/components/welcome-message"
 import { DialogueBubbles } from "@/components/dialogue-bubbles"
+// Import the DbInitializer at the top of the file
+import { DbInitializer } from "@/components/db-initializer"
 
 type TimeOfDay = "night"
 
@@ -154,6 +156,7 @@ export default function Home() {
 
       <div className="transition-opacity duration-1500" style={{ opacity: appOpacity }}>
         <ResponsiveContainer>
+          <DbInitializer />
           <main className="w-full h-full flex flex-col relative overflow-hidden">
             {/* Fullscreen button */}
             <button

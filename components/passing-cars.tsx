@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useCallback } from "react"
 
 interface PassingCarsProps {
   timeOfDay: "day" | "night"
@@ -8,6 +8,10 @@ interface PassingCarsProps {
 
 export function PassingCars({ timeOfDay }: PassingCarsProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const animationIdRef = useRef<number | null>(null)
+  const spawnTimerRef = useRef<NodeJS.Timeout | null>(null)
+  const carsRef = useRef<Car[]>([])
+  const isInitializedRef = useRef(false)
 
   // Car type definition
   type Car = {
@@ -39,21 +43,17 @@ export function PassingCars({ timeOfDay }: PassingCarsProps) {
     "#6E7DAB", // Periwinkle
   ]
 
-  useEffect(() => {
+  // Function to create a new flying car
+  const createCar = useCallback(() => {
     const canvas = canvasRef.current
     if (!canvas) return
 
-    const ctx = canvas.getContext("2d")
-    if (!ctx) return
+    // Randomly decide direction
+    const direction = Math.random() > 0.5 ? "right" : "left"
 
-    // Set canvas to full screen
-    const resizeCanvas = () => {
-      canvas.width = window.innerWidth
-      canvas.height = window.innerHeight
-    }
-
-    resizeCanvas()
-    window.addEventListener("resize", resizeCanvas)
+    // Car dimensions
+    const width = 30 + Math.random() * 20
+    const height = 12 + Math.random() * 5
 
     // Road position (should match the road in StaticCityscape)
     const roadY = canvas.height * 0.7
@@ -66,67 +66,111 @@ export function PassingCars({ timeOfDay }: PassingCarsProps) {
     const minFlyHeight = roadY - buildingTop // Just above buildings
     const maxFlyHeight = roadY - cloudBottom // Just below clouds
 
-    // Cars array
-    const cars: Car[] = []
+    // Flying height (random within range)
+    const flyHeight = minFlyHeight + Math.random() * (maxFlyHeight - minFlyHeight)
 
-    // Function to create a new flying car
-    const createCar = () => {
-      // Randomly decide direction
-      const direction = Math.random() > 0.5 ? "right" : "left"
+    // Starting position
+    const x = direction === "right" ? -width : canvas.width
+    const y = roadY - flyHeight // Position above the road
 
-      // Car dimensions
-      const width = 30 + Math.random() * 20
-      const height = 12 + Math.random() * 5
+    // Random color from our palette
+    const color = carColors[Math.floor(Math.random() * carColors.length)]
 
-      // Flying height (random within range)
-      const flyHeight = minFlyHeight + Math.random() * (maxFlyHeight - minFlyHeight)
+    // Speed varies slightly
+    const speed = 0.8 + Math.random() * 2
 
-      // Starting position
-      const x = direction === "right" ? -width : canvas.width
-      const y = roadY - flyHeight // Position above the road
+    // Hover animation properties
+    const hoverOffset = 3 + Math.random() * 2 // Max pixels to hover up/down
+    const hoverSpeed = 0.02 + Math.random() * 0.01 // Speed of hover animation
+    const hoverPosition = Math.random() * Math.PI * 2 // Random start position in hover cycle
 
-      // Random color from our palette
-      const color = carColors[Math.floor(Math.random() * carColors.length)]
+    // Engine glow properties
+    const engineGlowSize = 3 + Math.random() * 2
+    const engineGlowOpacity = 0.6 + Math.random() * 0.3
 
-      // Speed varies slightly
-      const speed = 0.8 + Math.random() * 2
-
-      // Hover animation properties
-      const hoverOffset = 3 + Math.random() * 2 // Max pixels to hover up/down
-      const hoverSpeed = 0.02 + Math.random() * 0.01 // Speed of hover animation
-      const hoverPosition = Math.random() * Math.PI * 2 // Random start position in hover cycle
-
-      // Engine glow properties
-      const engineGlowSize = 3 + Math.random() * 2
-      const engineGlowOpacity = 0.6 + Math.random() * 0.3
-
-      // Create the car object
-      const car: Car = {
-        x,
-        y,
-        width,
-        height,
-        color,
-        speed,
-        direction,
-        hoverOffset,
-        hoverSpeed,
-        hoverPosition,
-        engineGlowSize,
-        engineGlowOpacity,
-      }
-
-      // Add to cars array
-      cars.push(car)
+    // Create the car object
+    const car: Car = {
+      x,
+      y,
+      width,
+      height,
+      color,
+      speed,
+      direction,
+      hoverOffset,
+      hoverSpeed,
+      hoverPosition,
+      engineGlowSize,
+      engineGlowOpacity,
     }
+
+    // Add to cars array
+    carsRef.current.push(car)
+  }, [carColors])
+
+  // Cleanup function
+  const cleanup = useCallback(() => {
+    // Clear animation frame
+    if (animationIdRef.current) {
+      cancelAnimationFrame(animationIdRef.current)
+      animationIdRef.current = null
+    }
+
+    // Clear spawn timer
+    if (spawnTimerRef.current) {
+      clearTimeout(spawnTimerRef.current)
+      spawnTimerRef.current = null
+    }
+
+    // Clear cars array
+    carsRef.current = []
+
+    // Reset initialization flag
+    isInitializedRef.current = false
+  }, [])
+
+  // Schedule next car spawn
+  const scheduleNextCar = useCallback(() => {
+    // Clear any existing timer first
+    if (spawnTimerRef.current) {
+      clearTimeout(spawnTimerRef.current)
+      spawnTimerRef.current = null
+    }
+
+    // Schedule next car with random delay (between 5-15 seconds)
+    const nextDelay = 5000 + Math.random() * 10000
+    spawnTimerRef.current = setTimeout(() => {
+      createCar()
+      scheduleNextCar() // Schedule the next one
+    }, nextDelay)
+  }, [createCar])
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    const ctx = canvas.getContext("2d")
+    if (!ctx) return
+
+    // Cleanup any existing state first
+    cleanup()
+
+    // Set canvas to full screen
+    const resizeCanvas = () => {
+      canvas.width = window.innerWidth
+      canvas.height = window.innerHeight
+    }
+
+    resizeCanvas()
+    window.addEventListener("resize", resizeCanvas)
 
     // Animation loop
     const animate = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height)
 
       // Update and draw cars
-      for (let i = cars.length - 1; i >= 0; i--) {
-        const car = cars[i]
+      for (let i = carsRef.current.length - 1; i >= 0; i--) {
+        const car = carsRef.current[i]
 
         // Update hover animation
         car.hoverPosition += car.hoverSpeed
@@ -144,7 +188,7 @@ export function PassingCars({ timeOfDay }: PassingCarsProps) {
           (car.direction === "right" && car.x > canvas.width + 50) ||
           (car.direction === "left" && car.x < -car.width - 50)
         ) {
-          cars.splice(i, 1)
+          carsRef.current.splice(i, 1)
           continue
         }
 
@@ -314,34 +358,33 @@ export function PassingCars({ timeOfDay }: PassingCarsProps) {
         }
       }
 
-      requestAnimationFrame(animate)
+      // Continue animation only if component is still mounted
+      if (canvasRef.current) {
+        animationIdRef.current = requestAnimationFrame(animate)
+      }
     }
 
-    const animationId = requestAnimationFrame(animate)
+    // Initialize only once
+    if (!isInitializedRef.current) {
+      isInitializedRef.current = true
 
-    // Spawn initial car
-    createCar()
+      // Start animation
+      animationIdRef.current = requestAnimationFrame(animate)
 
-    // Spawn cars at random intervals
-    const spawnCar = () => {
-      createCar()
-      console.log("Flying car created, total cars:", cars.length)
-
-      // Schedule next car with random delay (between 5-15 seconds)
-      const nextDelay = 5000 + Math.random() * 10000
-      setTimeout(spawnCar, nextDelay)
+      // Spawn initial car after a short delay
+      const initialDelay = 2000 + Math.random() * 3000
+      spawnTimerRef.current = setTimeout(() => {
+        createCar()
+        scheduleNextCar() // Start the spawning cycle
+      }, initialDelay)
     }
 
-    // Start spawning cars after a short delay
-    const initialDelay = 2000 + Math.random() * 3000
-    const spawnTimerId = setTimeout(spawnCar, initialDelay)
-
+    // Cleanup function
     return () => {
       window.removeEventListener("resize", resizeCanvas)
-      cancelAnimationFrame(animationId)
-      clearTimeout(spawnTimerId)
+      cleanup()
     }
-  }, [carColors])
+  }, [timeOfDay, createCar, scheduleNextCar, cleanup])
 
   return <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none z-3" />
 }

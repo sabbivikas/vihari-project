@@ -4,6 +4,9 @@ import { useEffect, useRef } from "react"
 
 export function RainEffect() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const animationIdRef = useRef<number | null>(null)
+  const raindropsRef = useRef<any[]>([])
+  const isInitializedRef = useRef(false)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -11,6 +14,16 @@ export function RainEffect() {
 
     const ctx = canvas.getContext("2d", { alpha: true })
     if (!ctx) return
+
+    // Cleanup any existing animation
+    if (animationIdRef.current) {
+      cancelAnimationFrame(animationIdRef.current)
+      animationIdRef.current = null
+    }
+
+    // Reset state
+    raindropsRef.current = []
+    isInitializedRef.current = false
 
     // Set canvas to full screen
     const resizeCanvas = () => {
@@ -25,24 +38,15 @@ export function RainEffect() {
     resizeCanvas()
     window.addEventListener("resize", resizeCanvas)
 
-    // Rain properties - reduce the number for better performance
-    const raindrops: {
-      x: number
-      y: number
-      length: number
-      opacity: number
-      speed: number
-    }[] = []
-
     // Create raindrops - fewer for better performance
     const createRaindrops = () => {
-      raindrops.length = 0 // Clear existing raindrops
+      raindropsRef.current = [] // Clear existing raindrops
 
       // Adjust density based on screen size for better performance
       const density = Math.min(Math.floor(canvas.width / 10), 300)
 
       for (let i = 0; i < density; i++) {
-        raindrops.push({
+        raindropsRef.current.push({
           x: Math.random() * canvas.width,
           y: Math.random() * canvas.height,
           length: Math.random() * 15 + 5, // Shorter rain streaks
@@ -52,23 +56,11 @@ export function RainEffect() {
       }
     }
 
-    createRaindrops()
-
-    // Pre-render a single raindrop to a pattern for better performance
-    const dropCanvas = document.createElement("canvas")
-    const dropCtx = dropCanvas.getContext("2d")
-    if (!dropCtx) return
-
-    dropCanvas.width = 20
-    dropCanvas.height = 30
-
-    dropCtx.strokeStyle = "rgba(180, 200, 240, 0.5)"
-    dropCtx.lineWidth = 1.5
-    dropCtx.lineCap = "round"
-    dropCtx.beginPath()
-    dropCtx.moveTo(10, 0)
-    dropCtx.lineTo(10, 20)
-    dropCtx.stroke()
+    // Initialize only once
+    if (!isInitializedRef.current) {
+      isInitializedRef.current = true
+      createRaindrops()
+    }
 
     // Animation loop with performance optimizations
     let lastTime = 0
@@ -77,7 +69,9 @@ export function RainEffect() {
       const elapsed = timestamp - lastTime
       if (elapsed < 16) {
         // Cap at ~60fps
-        requestAnimationFrame(animate)
+        if (canvasRef.current) {
+          animationIdRef.current = requestAnimationFrame(animate)
+        }
         return
       }
       lastTime = timestamp
@@ -91,8 +85,8 @@ export function RainEffect() {
       ctx.beginPath()
 
       // Draw and update raindrops
-      for (let i = 0; i < raindrops.length; i++) {
-        const drop = raindrops[i]
+      for (let i = 0; i < raindropsRef.current.length; i++) {
+        const drop = raindropsRef.current[i]
 
         // Draw raindrop as a line
         ctx.moveTo(drop.x, drop.y)
@@ -111,14 +105,22 @@ export function RainEffect() {
       // Draw all raindrops at once
       ctx.stroke()
 
-      requestAnimationFrame(animate)
+      // Continue animation only if component is still mounted
+      if (canvasRef.current) {
+        animationIdRef.current = requestAnimationFrame(animate)
+      }
     }
 
-    const animationId = requestAnimationFrame(animate)
+    animationIdRef.current = requestAnimationFrame(animate)
 
     return () => {
       window.removeEventListener("resize", resizeCanvas)
-      cancelAnimationFrame(animationId)
+      if (animationIdRef.current) {
+        cancelAnimationFrame(animationIdRef.current)
+        animationIdRef.current = null
+      }
+      raindropsRef.current = []
+      isInitializedRef.current = false
     }
   }, [])
 
