@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { Fireflies } from "./fireflies"
 
 interface WelcomeMessageProps {
   onComplete: () => void
@@ -20,6 +21,9 @@ but deep down, you're just trying to figure out where you're going — and who y
 this platform is a pause.
 a quiet stop on your journey.
 a place to write, reflect, and wander — without noise.
+
+choose your chapter. each tells a different story of connection, 
+solitude, and the spaces between destinations.
 
 begin your story. or leave a piece of it behind.
 
@@ -64,6 +68,8 @@ begin your story. or leave a piece of it behind.
         fadeOut ? "opacity-0" : "opacity-100"
       }`}
     >
+      <Fireflies />
+
       <div className="relative z-10 max-w-2xl mx-auto px-6 text-center">
         <div className="font-cormorant text-white/90 text-lg md:text-xl space-y-6 whitespace-pre-line">
           {text}

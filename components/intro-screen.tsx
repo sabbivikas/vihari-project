@@ -12,8 +12,8 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
   const [showSubtitle, setShowSubtitle] = useState(false)
   const [fadeOut, setFadeOut] = useState(false)
 
-  const title = "chapter -1"
-  const subtitle = "two stops apart"
+  const title = "chill space"
+  const subtitle = "a place to pause"
 
   useEffect(() => {
     let currentIndex = 0
